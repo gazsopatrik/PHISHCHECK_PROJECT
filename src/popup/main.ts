@@ -1,4 +1,5 @@
 import "./styles.css";
+import { createEvidence } from "./evidence";
 import { analyzeMessage } from "../analysis/engine";
 import { commonBrands } from "../rules/brands";
 import type { AnalysisResult, SecurityFinding } from "../models/analysis";
@@ -103,6 +104,8 @@ function createFinding(finding: SecurityFinding): HTMLElement {
   const article = document.createElement("article");
   article.className = `finding severity-${finding.severity}`;
   article.append(textElement("h2", finding.title), textElement("p", `${finding.category} · ${finding.severity} · +${finding.scoreContribution}`, "finding-meta"), textElement("p", finding.explanation), textElement("p", `Recommended action: ${finding.recommendation}`));
+  const evidence = createEvidence(finding.evidence);
+  if (evidence) article.append(evidence);
   return article;
 }
 
