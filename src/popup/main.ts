@@ -76,21 +76,23 @@ function renderResult(result: AnalysisResult, analyzedTab: AnalyzedTab): void {
   result.findings.forEach((finding) => findings.append(createFinding(finding)));
   const highlightControls = document.createElement("div");
   highlightControls.className = "highlight-controls";
+  const controlStatus = textElement("p", "", "status");
+  controlStatus.setAttribute("role", "status");
   const highlightButton = document.createElement("button");
   highlightButton.type = "button";
   highlightButton.textContent = "Highlight Suspicious Content";
-  highlightButton.addEventListener("click", () => void highlightFindings(result, analyzedTab));
+  highlightButton.addEventListener("click", () => void highlightFindings(result, analyzedTab, controlStatus));
   const clearButton = document.createElement("button");
   clearButton.type = "button";
   clearButton.className = "secondary-button";
   clearButton.textContent = "Remove Highlights";
-  clearButton.addEventListener("click", () => void clearHighlights(analyzedTab));
+  clearButton.addEventListener("click", () => void clearHighlights(analyzedTab, controlStatus));
   highlightControls.append(highlightButton, clearButton);
   const rerun = document.createElement("button");
   rerun.type = "button";
   rerun.textContent = "Analyze Again";
   rerun.addEventListener("click", () => void analyzeCurrentEmail(rerun));
-  section.append(heading, score, confidence, summary, findings, highlightControls, rerun);
+  section.append(heading, score, confidence, summary, findings, highlightControls, controlStatus, rerun);
   if (result.limitations.length > 0) {
     const limitations = document.createElement("p");
     limitations.className = "limitations";
@@ -164,23 +166,40 @@ function injectContentScript(tabId: number): Promise<void> {
   });
 }
 
-async function highlightFindings(result: AnalysisResult, analyzedTab: AnalyzedTab): Promise<void> {
+async function highlightFindings(result: AnalysisResult, analyzedTab: AnalyzedTab, status: HTMLElement): Promise<void> {
+  status.textContent = "";
   try {
     const currentTab = (await queryActiveTabs())[0];
-    if (!matchesAnalyzedTab(analyzedTab, currentTab)) return;
-    await sendContentMessage(analyzedTab.id, "PHISHCHECK_PING");
-    await Promise.all(result.findings.filter((finding) => finding.targetElementId).map((finding) => sendTabMessage(analyzedTab.id, { type: "PHISHCHECK_HIGHLIGHT", finding })));
+    if (!matchesAnalyzedTab(analyzedTab, currentTab)) {
+      status.textContent = "The active Gmail page has changed. Analyze the current email again before using highlight controls.";
+      return;
+    }
+    const targets = result.findings.filter((finding) => finding.targetElementId);
+    if (targets.length === 0) {
+      status.textContent = "No findings have content that can be highlighted.";
+      return;
+    }
+    const ping = await sendContentMessage(analyzedTab.id, "PHISHCHECK_PING");
+    if (!ping?.ok || !ping.supported) throw new Error("Gmail unavailable");
+    const responses = await Promise.all(targets.map((finding) => sendTabMessage<PhishCheckResponse>(analyzedTab.id, { type: "PHISHCHECK_HIGHLIGHT", finding })));
+    if (responses.some((response) => !response?.ok)) throw new Error("Highlight failed");
   } catch {
-    // The result remains usable when the Gmail page is no longer available.
+    status.textContent = "Could not apply all highlights. Reopen the Gmail message and analyze it again.";
   }
 }
 
-async function clearHighlights(analyzedTab: AnalyzedTab): Promise<void> {
+async function clearHighlights(analyzedTab: AnalyzedTab, status: HTMLElement): Promise<void> {
+  status.textContent = "";
   try {
     const currentTab = (await queryActiveTabs())[0];
-    if (!matchesAnalyzedTab(analyzedTab, currentTab)) return;
-    await sendTabMessage(analyzedTab.id, "PHISHCHECK_CLEAR_HIGHLIGHTS");
+    if (!matchesAnalyzedTab(analyzedTab, currentTab)) {
+      status.textContent = "The active Gmail page has changed. Analyze the current email again before using highlight controls.";
+      return;
+    }
+    const response = await sendTabMessage<PhishCheckResponse>(analyzedTab.id, "PHISHCHECK_CLEAR_HIGHLIGHTS");
+    if (!response?.ok) throw new Error("Clear highlights failed");
+    status.textContent = "Highlights removed.";
   } catch {
-    // The page may have navigated away or the content script may have been reloaded.
+    status.textContent = "Could not remove highlights. Reopen the Gmail message and try again.";
   }
 }
