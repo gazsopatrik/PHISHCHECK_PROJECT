@@ -48,7 +48,13 @@ async function analyzeCurrentEmail(button: HTMLButtonElement): Promise<void> {
     }
     const response = await sendContentMessage(tabId, "PHISHCHECK_EXTRACT_EMAIL");
     if (!response?.ok || !response.email) throw new Error(response?.error ?? "PhishCheck could not extract this email.");
-    renderResult(analyzeMessage(response.email, { brands: commonBrands }), { id: tabId, url: tabs[0]?.url });
+    const analyzedTab = { id: tabId, url: tabs[0]?.url };
+    const currentTab = (await queryActiveTabs())[0];
+    if (!matchesAnalyzedTab(analyzedTab, currentTab)) {
+      renderStart("The active page changed during analysis. Open the intended Gmail message and analyze it again.");
+      return;
+    }
+    renderResult(analyzeMessage(response.email, { brands: commonBrands }), analyzedTab);
   } catch (error: unknown) {
     renderStart(toUserFacingError(error));
   }
