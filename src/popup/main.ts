@@ -1,4 +1,5 @@
 import "./styles.css";
+import { createFindingList } from "./finding-list";
 import { createEvidence } from "./evidence";
 import { analyzeMessage } from "../analysis/engine";
 import { commonBrands } from "../rules/brands";
@@ -77,9 +78,7 @@ function renderResult(result: AnalysisResult, analyzedTab: AnalyzedTab): void {
   const score = textElement("p", `${result.riskScore}/100 · ${result.riskLevel.toUpperCase()}`, `risk risk-${result.riskLevel}`);
   const confidence = textElement("p", `${result.confidenceLevel} confidence (${result.confidenceScore}/100)`, "confidence");
   const summary = textElement("p", result.summary, "summary");
-  const findings = document.createElement("div");
-  findings.className = "findings";
-  result.findings.forEach((finding) => findings.append(createFinding(finding)));
+  const findings = createFindingList(result.findings, createFinding);
   const highlightControls = document.createElement("div");
   highlightControls.className = "highlight-controls";
   const controlStatus = textElement("p", "", "status");
