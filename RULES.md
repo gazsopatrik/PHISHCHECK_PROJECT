@@ -48,7 +48,10 @@ Urgency is intentionally low severity by itself. Stronger content patterns recei
 - executable and script extensions;
 - double extensions such as `invoice.pdf.exe`;
 - macro-enabled Office documents;
-- archives such as ZIP, RAR, and 7Z.
+- archives such as ZIP, RAR, and 7Z;
+- explicit Unicode direction controls in attachment names (`U+202A`–`U+202E`, `U+2066`–`U+2069`).
+
+`ATTACHMENT_BIDI_CONTROLS` contributes 8 points at medium severity, within the attachment category cap. Evidence renders these invisible characters as code-point labels. Ordinary Arabic/Hebrew letters are not flagged; formatting controls are a caution indicator, not proof of malware.
 
 The attachment rules inspect visible metadata only. They never download, open, extract, or execute attachments.
 
