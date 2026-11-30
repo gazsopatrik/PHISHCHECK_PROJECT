@@ -35,6 +35,14 @@ export function parseUrl(rawUrl: string, baseUrl = "https://mail.google.com"): P
   }
 }
 
+/** Inspect HTTP(S) userinfo locally; never expose the embedded credentials. */
+export function hasEmbeddedUrlCredentials(rawUrl: string): boolean {
+  const parsed = parseUrl(rawUrl);
+  if (!parsed.normalized || !["http", "https"].includes(parsed.protocol ?? "")) return false;
+  const url = new URL(parsed.normalized);
+  return Boolean(url.username || url.password);
+}
+
 export function isCommonShortener(hostname: string | null): boolean {
   const domain = hostname ? getRegistrableDomain(hostname) : null;
   return domain !== null && COMMON_SHORTENERS.has(domain);
@@ -87,3 +95,4 @@ export function visibleTextSuggestsDifferentDomain(displayText: string, destinat
   if (!displayUrl.hostname) return false;
   return !domainsMatchOrRelated(displayUrl.hostname, destinationHostname);
 }
+

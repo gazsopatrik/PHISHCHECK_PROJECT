@@ -1,12 +1,17 @@
 import type { AnalysisContext, AnalysisRule, SecurityFinding } from "../../models/analysis";
 import type { EmailMessage, ExtractedLink } from "../../models/email";
-import { isCommonShortener, isLoginLikeUrl, hasSuspiciousRedirectParameter, parseUrl, visibleTextSuggestsDifferentDomain } from "../../utils/urls";
+import { hasEmbeddedUrlCredentials, isCommonShortener, isLoginLikeUrl, hasSuspiciousRedirectParameter, parseUrl, visibleTextSuggestsDifferentDomain } from "../../utils/urls";
 
 function finding(link: ExtractedLink, ruleId: string, severity: SecurityFinding["severity"], scoreContribution: number, title: string, explanation: string, recommendation: string, evidence: Record<string, unknown>): SecurityFinding {
   return { id: `${ruleId}:${link.id}`, ruleId, category: "links", severity, scoreContribution, confidence: 0.95, title, explanation, recommendation, evidence, targetElementId: link.id };
 }
 
 export const linkRules: readonly AnalysisRule[] = [
+  {
+    id: "LINK_EMBEDDED_CREDENTIALS",
+    category: "links",
+    analyze: (message) => message.links.filter((link) => hasEmbeddedUrlCredentials(link.rawHref)).map((link) => finding(link, "LINK_EMBEDDED_CREDENTIALS", "medium", 12, "Link contains embedded credentials", "Text before the @ sign is user information, not the destination domain. This can disguise where a web link actually leads, although some legitimate URLs also use this format.", "Check the actual hostname below and reach the intended website through a trusted route.", { actualHostname: parseUrl(link.rawHref).hostname })),
+  },
   {
     id: "LINK_UNSAFE_SCHEME",
     category: "links",

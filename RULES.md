@@ -18,6 +18,7 @@ Urgency alone must not create a high-risk verdict. Correlation rules will combin
 The first browser-independent rule modules are now available:
 
 - link text versus destination mismatch;
+- embedded credentials in HTTP(S) URLs;
 - IP-address destinations;
 - HTTP login or account URLs;
 - punycode destinations;
@@ -64,3 +65,15 @@ The attachment rules inspect visible metadata only. They never download, open, e
 - explicit extraction-warning findings.
 
 Unrelated domains are treated as a caution signal rather than proof of phishing because legitimate mailing providers and SaaS services may use separate domains.
+
+
+## Embedded URL credentials
+
+`LINK_EMBEDDED_CREDENTIALS` contributes 12 points at medium severity within the
+links category cap. It detects nonempty username/password fields in HTTP(S)
+URLs, including protocol-relative links. For example,
+`https://trusted.example@other.example/` leads to `other.example`.
+The finding shows the parsed destination hostname without copying credentials
+into its evidence. An `@` in a path/query or a `mailto:` address does not trigger
+this rule. Embedded credentials are a caution indicator, not proof of phishing.
+All inspection is local; URLs are never requested.
