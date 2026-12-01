@@ -30,7 +30,13 @@ The first browser-independent rule modules are now available:
 
 All findings include a rule ID, category, severity, score contribution, confidence, evidence, recommendation, and an optional target element ID.
 
-The registrable-domain helper currently includes a small explicit multi-label suffix set. A maintained public-suffix data strategy is required before treating this as complete for global production use.
+Registrable-domain comparisons use the Public Suffix List snapshot bundled with
+`tldts`, including private suffixes. Independent tenants such as `alice.github.io`
+and `bob.github.io` are treated as different domains. Subdomains of one tenant
+remain related. This runs entirely locally without DNS or reputation requests.
+The dependency is pinned in `package.json`; update it deliberately to refresh the
+suffix snapshot and rerun domain, URL and rule tests. The list is not a reputation
+service, and a related domain is not proof that a message is legitimate.
 
 ## Implemented Phase 5 rules
 

@@ -1,4 +1,4 @@
-const MULTI_LABEL_PUBLIC_SUFFIXES = new Set(["co.uk", "org.uk", "gov.uk", "com.au", "co.jp", "co.nz", "com.br", "com.tr"]);
+import { getDomain } from "tldts";
 
 export function normalizeHostname(hostname: string): string | null {
   const normalized = hostname.trim().toLowerCase().replace(/^\.+|\.+$/g, "");
@@ -28,11 +28,9 @@ export function isIpAddress(hostname: string): boolean {
 export function getRegistrableDomain(hostname: string): string | null {
   const normalized = normalizeHostname(hostname);
   if (!normalized || isIpAddress(normalized)) return normalized;
-  const labels = normalized.split(".");
-  if (labels.length < 2) return normalized;
-  const suffixLength = MULTI_LABEL_PUBLIC_SUFFIXES.has(labels.slice(-2).join(".")) ? 2 : 1;
-  if (labels.length <= suffixLength) return normalized;
-  return labels.slice(-(suffixLength + 1)).join(".");
+  // Private suffixes separate independent tenants (for example github.io).
+  // The PSL snapshot is bundled locally; no DNS or reputation request is made.
+  return getDomain(normalized, { allowPrivateDomains: true }) ?? normalized;
 }
 
 export function domainsMatchOrRelated(left: string, right: string): boolean {

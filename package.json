@@ -11,7 +11,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run"
   },
-  "dependencies": {},
+  "dependencies": {
+    "tldts": "7.6.4"
+  },
   "devDependencies": {
     "@types/chrome": "^0.0.268",
     "@types/node": "^22.0.0",

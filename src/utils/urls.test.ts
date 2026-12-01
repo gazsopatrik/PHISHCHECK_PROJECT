@@ -71,3 +71,10 @@ describe("URL utilities", () => {
     expect(visibleTextSuggestsDifferentDomain("WATCH VIDEO", "tracking.example.com")).toBe(false);
   });
 });
+
+
+
+it("flags visible link text pointing to a different shared-hosting tenant", () => {
+  expect(visibleTextSuggestsDifferentDomain("https://alice.github.io", "bob.github.io")).toBe(true);
+  expect(visibleTextSuggestsDifferentDomain("https://login.alice.github.io", "alice.github.io")).toBe(false);
+});

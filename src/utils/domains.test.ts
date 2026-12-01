@@ -29,3 +29,26 @@ describe("domain utilities", () => {
     expect(levenshteinDistance("paypa1.com", "paypal.com")).toBe(1);
   });
 });
+
+
+describe("public suffix ownership boundaries", () => {
+  it.each(["co.za", "com.sg", "com.ar", "github.io", "pages.dev", "blogspot.com"])(
+    "keeps independent tenants under %s separate", (suffix) => {
+      expect(getRegistrableDomain(`login.alice.${suffix}`)).toBe(`alice.${suffix}`);
+      expect(domainsMatchOrRelated(`alice.${suffix}`, `bob.${suffix}`)).toBe(false);
+      expect(domainsMatchOrRelated(`login.alice.${suffix}`, `cdn.alice.${suffix}`)).toBe(true);
+    },
+  );
+  it("handles PSL wildcard and exception rules", () => {
+    expect(getRegistrableDomain("a.b.ck")).toBe("a.b.ck");
+    expect(domainsMatchOrRelated("a.b.ck", "c.b.ck")).toBe(false);
+    expect(getRegistrableDomain("login.www.ck")).toBe("www.ck");
+  });
+  it("preserves literal IP, local and synthetic-domain behavior", () => {
+    expect(getRegistrableDomain("192.0.2.1")).toBe("192.0.2.1");
+    expect(getRegistrableDomain("2001:db8::1")).toBe("2001:db8::1");
+    expect(getRegistrableDomain("localhost")).toBe("localhost");
+    expect(getRegistrableDomain("login.example.test")).toBe("example.test");
+    expect(getRegistrableDomain("bad/path")).toBeNull();
+  });
+});
