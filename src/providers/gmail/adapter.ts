@@ -255,7 +255,10 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
   private highlightText(container: HTMLElement, matchedText: string): boolean {
     const needle = matchedText.trim();
     if (!needle) return false;
-    const needleLower = needle.toLocaleLowerCase();
+    // Match against original text: lowercasing can expand Unicode characters
+    // (for example İ), which makes offsets from a lowercased copy unreliable.
+    const escapedNeedle = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(escapedNeedle, "giu");
     const textNodes: Text[] = [];
     const elements = [container, ...Array.from(container.querySelectorAll<HTMLElement>("*"))];
 
@@ -264,7 +267,8 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
       for (const child of Array.from(element.childNodes)) {
         if (child.nodeType !== 3) continue; // Text node
         const node = child as Text;
-        if (node.data.toLocaleLowerCase().includes(needleLower)) textNodes.push(node);
+        pattern.lastIndex = 0;
+        if (pattern.test(node.data)) textNodes.push(node);
       }
     }
 
@@ -272,20 +276,18 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
       const parent = node.parentNode;
       if (!parent) continue;
       const source = node.data;
-      const sourceLower = source.toLocaleLowerCase();
       const fragment = this.environment.document.createDocumentFragment();
       let offset = 0;
-      let matchIndex = sourceLower.indexOf(needleLower, offset);
-
-      while (matchIndex >= 0) {
+      pattern.lastIndex = 0;
+      for (const match of source.matchAll(pattern)) {
+        const matchIndex = match.index;
         if (matchIndex > offset) fragment.append(this.environment.document.createTextNode(source.slice(offset, matchIndex)));
         const highlight = this.environment.document.createElement("span");
         highlight.setAttribute(TEXT_HIGHLIGHT_ATTRIBUTE, "true");
-        highlight.textContent = source.slice(matchIndex, matchIndex + needle.length);
+        highlight.textContent = source.slice(matchIndex, matchIndex + match[0].length);
         this.applyHighlight(highlight);
         fragment.append(highlight);
-        offset = matchIndex + needle.length;
-        matchIndex = sourceLower.indexOf(needleLower, offset);
+        offset = matchIndex + match[0].length;
       }
       if (offset < source.length) fragment.append(this.environment.document.createTextNode(source.slice(offset)));
       parent.replaceChild(fragment, node);
@@ -302,4 +304,5 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
     this.environment.document.head?.append(style);
   }
 }
+
 
