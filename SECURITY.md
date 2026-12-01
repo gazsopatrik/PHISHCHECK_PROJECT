@@ -12,3 +12,5 @@ Email content is hostile input. The implementation must treat extracted text, UR
 Opera GX validation must include extension installation, popup isolation, message passing, focus behavior, zoom, dark mode, and Gmail navigation.
 
 The popup may use the existing `activeTab` and `scripting` permissions to inject the bundled content script into the active tab when a static content-script connection is unavailable. This is limited to the user-initiated analysis action and the active tab; it does not create broad site access or background scraping.
+
+Before contacting a tab, the popup requires a parseable HTTPS URL on `mail.google.com`, `gmail.com`, or `www.gmail.com`. Before fallback injection it rechecks that the same tab is still active and has a supported URL. Missing URLs are rejected with guidance to open Gmail; no additional permissions are requested. These checks complement the content adapter's own page checks and do not make tab navigation and script injection atomic.

@@ -42,6 +42,7 @@ async function analyzeCurrentEmail(button: HTMLButtonElement): Promise<void> {
     const tabs = await queryActiveTabs();
     const tabId = tabs[0]?.id;
     if (tabId === undefined) throw new Error("No active browser tab was found.");
+    if (!isGmailUrl(tabs[0]?.url)) throw new Error("Gmail is not the current page.");
     const supported = await sendContentMessage(tabId, "PHISHCHECK_PING");
     if (!supported?.ok || !supported.supported) {
       renderStart("Open an email in Gmail, then run the analysis again.");
@@ -122,9 +123,23 @@ async function sendContentMessage(tabId: number, message: "PHISHCHECK_PING" | "P
   } catch (error: unknown) {
     const reason = error instanceof Error ? error.message : "";
     if (!reason.includes("Receiving end does not exist") && !reason.includes("Could not establish connection")) throw error;
+    const currentTab = (await queryActiveTabs())[0];
+    if (currentTab?.id !== tabId || !isGmailUrl(currentTab.url)) {
+      throw new Error("Gmail is not the current page.");
+    }
     await injectContentScript(tabId);
     await new Promise((resolve) => setTimeout(resolve, 50));
     return await sendTabMessage<PhishCheckResponse>(tabId, message);
+  }
+}
+
+function isGmailUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && ["mail.google.com", "gmail.com", "www.gmail.com"].includes(parsed.hostname);
+  } catch {
+    return false;
   }
 }
 
