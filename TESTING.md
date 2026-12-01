@@ -7,3 +7,12 @@ Required coverage includes URL parsing, domain normalization, registrable-domain
 Opera GX smoke tests cover unpacked installation, popup rendering, Gmail detection, content-script messaging, narrow-window layout, keyboard navigation, dark mode, runtime errors, and highlight cleanup.
 
 See [OPERA_GX_TESTING.md](./OPERA_GX_TESTING.md) for the step-by-step manual checklist.
+
+## Popup focus after analysis
+
+- Start analysis using only the keyboard. On success, focus should move to the result heading; its accessible description includes the risk score, confidence, and summary.
+- Activate **Analyze Again** and verify the same focus transition after the second result.
+- Try an unsupported page, a closed Gmail message, or navigation during extraction. Focus should move to the recovery guidance, with the enabled **Analyze Email** button available next in the tab order.
+- Opening the popup should not force focus onto the status paragraph. Result headings and status paragraphs use `tabindex="-1"` and should not become extra stops during normal Tab navigation.
+
+DOM regression tests cover these transitions. Actual announcement order and Tab behavior still require Opera GX and screen-reader smoke testing.

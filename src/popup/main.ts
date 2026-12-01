@@ -18,7 +18,7 @@ function textElement(tag: keyof HTMLElementTagNameMap, text: string, className?:
   return element;
 }
 
-function renderStart(message = "Open an email in Gmail, then start the analysis."): void {
+function renderStart(message = "Open an email in Gmail, then start the analysis.", focusMessage = false): void {
   if (!app) return;
   const section = document.createElement("section");
   section.className = "panel";
@@ -26,13 +26,16 @@ function renderStart(message = "Open an email in Gmail, then start the analysis.
   const header = document.createElement("header");
   const title = textElement("h1", "PhishCheck");
   title.id = "title";
-  header.append(textElement("p", "Opera GX · Gmail", "eyebrow"), title, textElement("p", message, "status"));
+  const status = textElement("p", message, "status");
+  status.tabIndex = -1;
+  header.append(textElement("p", "Opera GX · Gmail", "eyebrow"), title, status);
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "Analyze Email";
   button.addEventListener("click", () => void analyzeCurrentEmail(button));
   section.append(header, button, textElement("p", "Risk indicators are not a guarantee. Always verify sensitive requests through a trusted channel.", "disclaimer"));
   app.replaceChildren(section);
+  if (focusMessage) status.focus();
 }
 
 async function analyzeCurrentEmail(button: HTMLButtonElement): Promise<void> {
@@ -45,7 +48,7 @@ async function analyzeCurrentEmail(button: HTMLButtonElement): Promise<void> {
     if (!isGmailUrl(tabs[0]?.url)) throw new Error("Gmail is not the current page.");
     const supported = await sendContentMessage(tabId, "PHISHCHECK_PING");
     if (!supported?.ok || !supported.supported) {
-      renderStart("Open an email in Gmail, then run the analysis again.");
+      renderStart("Open an email in Gmail, then run the analysis again.", true);
       return;
     }
     const response = await sendContentMessage(tabId, "PHISHCHECK_EXTRACT_EMAIL");
@@ -53,12 +56,12 @@ async function analyzeCurrentEmail(button: HTMLButtonElement): Promise<void> {
     const analyzedTab = { id: tabId, url: tabs[0]?.url };
     const currentTab = (await queryActiveTabs())[0];
     if (!matchesAnalyzedTab(analyzedTab, currentTab)) {
-      renderStart("The active page changed during analysis. Open the intended Gmail message and analyze it again.");
+      renderStart("The active page changed during analysis. Open the intended Gmail message and analyze it again.", true);
       return;
     }
     renderResult(analyzeMessage(response.email, { brands: commonBrands }), analyzedTab);
   } catch (error: unknown) {
-    renderStart(toUserFacingError(error));
+    renderStart(toUserFacingError(error), true);
   }
 }
 
@@ -79,6 +82,11 @@ function renderResult(result: AnalysisResult, analyzedTab: AnalyzedTab): void {
   const score = textElement("p", `${result.riskScore}/100 · ${result.riskLevel.toUpperCase()}`, `risk risk-${result.riskLevel}`);
   const confidence = textElement("p", `${result.confidenceLevel} confidence (${result.confidenceScore}/100)`, "confidence");
   const summary = textElement("p", result.summary, "summary");
+  heading.tabIndex = -1;
+  score.id = "analysis-score";
+  confidence.id = "analysis-confidence";
+  summary.id = "analysis-summary";
+  heading.setAttribute("aria-describedby", "analysis-score analysis-confidence analysis-summary");
   const findings = createFindingList(result.findings, createFinding);
   const highlightControls = document.createElement("div");
   highlightControls.className = "highlight-controls";
@@ -106,6 +114,7 @@ function renderResult(result: AnalysisResult, analyzedTab: AnalyzedTab): void {
     section.append(limitations);
   }
   app.replaceChildren(section);
+  heading.focus();
 }
 
 function createFinding(finding: SecurityFinding): HTMLElement {
