@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasSuspiciousRedirectParameter, isCommonShortener, isLoginLikeUrl, parseUrl, visibleTextSuggestsDifferentDomain } from "./urls";
+import { hasEmbeddedUrlCredentials, hasSuspiciousRedirectParameter, isCommonShortener, isLoginLikeUrl, parseUrl, visibleTextSuggestsDifferentDomain } from "./urls";
 
 describe("URL utilities", () => {
   it("parses malformed and valid URLs without throwing", () => {
@@ -77,4 +77,28 @@ describe("URL utilities", () => {
 it("flags visible link text pointing to a different shared-hosting tenant", () => {
   expect(visibleTextSuggestsDifferentDomain("https://alice.github.io", "bob.github.io")).toBe(true);
   expect(visibleTextSuggestsDifferentDomain("https://login.alice.github.io", "alice.github.io")).toBe(false);
+});
+
+
+describe("browser-compatible ASCII URL whitespace", () => {
+  it.each(["\t", "\n", "\r", "\r\n"])("normalizes %j without losing the raw evidence", (control) => {
+    const raw = `ht${control}tp://user:secret@127.0.0.1/lo${control}gin`;
+    const parsed = parseUrl(raw);
+    expect(parsed.raw).toBe(raw);
+    expect(parsed.normalized).toBe(new URL(raw).href);
+    expect(parsed).toMatchObject({ protocol: "http", hostname: "127.0.0.1", isIp: true });
+    expect(isLoginLikeUrl(parsed)).toBe(true);
+    expect(hasEmbeddedUrlCredentials(raw)).toBe(true);
+  });
+
+  it("keeps encoded controls distinct from literal URL formatting", () => {
+    expect(parseUrl("https://example.test/a%09b").path).toBe("/a%09b");
+    expect(parseUrl("https://exam%09ple.test/").normalized).toBeNull();
+  });
+
+  it("continues rejecting ordinary whitespace and malformed text", () => {
+    for (const raw of ["not a URL", "https://exam ple.test/", "https://example.test/a b"]) {
+      expect(parseUrl(raw).normalized).toBeNull();
+    }
+  });
 });

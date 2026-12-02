@@ -15,11 +15,13 @@ export interface ParsedUrl {
 }
 
 export function parseUrl(rawUrl: string, baseUrl = "https://mail.google.com"): ParsedUrl {
-  if (/\s/.test(rawUrl)) {
+  // Match URL parsing in the browser: ASCII tabs and line breaks are ignored.
+  const input = rawUrl.replace(/[\t\n\r]/g, "");
+  if (/\s/.test(input)) {
     return { raw: rawUrl, normalized: null, hostname: null, protocol: null, path: null, fragment: null, isIp: false, isPunycode: false };
   }
   try {
-    const url = new URL(rawUrl, baseUrl);
+    const url = new URL(input, baseUrl);
     return {
       raw: rawUrl,
       normalized: url.href,
