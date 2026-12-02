@@ -26,3 +26,11 @@ DOM regression tests cover these transitions. Actual announcement order and Tab 
 - Check both labeled native selects with keyboard navigation and at narrow popup widths in Opera GX.
 
 DOM regression tests cover category selection, combined filters, reset behavior, counts, and empty states. Visual layout and native select behavior require manual browser smoke testing.
+
+## Pending result actions
+
+- While **Highlight Suspicious Content**, **Remove Highlights**, or **Analyze Again** is pending, all three action buttons should be disabled. Filters and evidence remain readable.
+- Rapid repeated clicks must not send overlapping actions. After completion or a reported failure, the controls should become available again (or a new result/recovery screen should appear).
+- For multiple highlight requests, a failed request must not unlock controls while another request is still pending.
+
+DOM tests use delayed browser callbacks to check overlap prevention and recovery. Confirm keyboard focus and disabled-button behavior manually in Opera GX.

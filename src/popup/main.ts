@@ -95,17 +95,31 @@ function renderResult(result: AnalysisResult, analyzedTab: AnalyzedTab): void {
   const highlightButton = document.createElement("button");
   highlightButton.type = "button";
   highlightButton.textContent = "Highlight Suspicious Content";
-  highlightButton.addEventListener("click", () => void highlightFindings(result, analyzedTab, controlStatus));
+  highlightButton.addEventListener("click", () => void runResultAction(() => highlightFindings(result, analyzedTab, controlStatus)));
   const clearButton = document.createElement("button");
   clearButton.type = "button";
   clearButton.className = "secondary-button";
   clearButton.textContent = "Remove Highlights";
-  clearButton.addEventListener("click", () => void clearHighlights(analyzedTab, controlStatus));
+  clearButton.addEventListener("click", () => void runResultAction(() => clearHighlights(analyzedTab, controlStatus)));
   highlightControls.append(highlightButton, clearButton);
   const rerun = document.createElement("button");
   rerun.type = "button";
   rerun.textContent = "Analyze Again";
-  rerun.addEventListener("click", () => void analyzeCurrentEmail(rerun));
+  rerun.addEventListener("click", () => void runResultAction(() => analyzeCurrentEmail(rerun)));
+  let actionPending = false;
+  async function runResultAction(action: () => Promise<void>): Promise<void> {
+    if (actionPending) return;
+    actionPending = true;
+    section.setAttribute("aria-busy", "true");
+    for (const button of [highlightButton, clearButton, rerun]) button.disabled = true;
+    try {
+      await action();
+    } finally {
+      actionPending = false;
+      section.setAttribute("aria-busy", "false");
+      for (const button of [highlightButton, clearButton, rerun]) button.disabled = false;
+    }
+  }
   section.append(heading, score, confidence, summary, findings, highlightControls, controlStatus, rerun);
   if (result.limitations.length > 0) {
     const limitations = document.createElement("p");
@@ -210,8 +224,8 @@ async function highlightFindings(result: AnalysisResult, analyzedTab: AnalyzedTa
     }
     const ping = await sendContentMessage(analyzedTab.id, "PHISHCHECK_PING");
     if (!ping?.ok || !ping.supported) throw new Error("Gmail unavailable");
-    const responses = await Promise.all(targets.map((finding) => sendTabMessage<PhishCheckResponse>(analyzedTab.id, { type: "PHISHCHECK_HIGHLIGHT", finding })));
-    if (responses.some((response) => !response?.ok)) throw new Error("Highlight failed");
+    const responses = await Promise.allSettled(targets.map((finding) => sendTabMessage<PhishCheckResponse>(analyzedTab.id, { type: "PHISHCHECK_HIGHLIGHT", finding })));
+    if (responses.some((response) => response.status === "rejected" || !response.value?.ok)) throw new Error("Highlight failed");
   } catch {
     status.textContent = "Could not apply all highlights. Reopen the Gmail message and analyze it again.";
   }
