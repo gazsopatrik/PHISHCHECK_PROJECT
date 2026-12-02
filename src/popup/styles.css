@@ -29,3 +29,10 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .finding-evidence dl { margin: 10px 0 0; }
 .finding-evidence dt { color: #b7a9d9; text-transform: capitalize; margin-top: 8px; }
 .finding-evidence dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.score-breakdown { margin: 16px 0; font-size: 0.8rem; color: #d6cdea; }
+.score-breakdown summary { cursor: pointer; color: #c8b5ff; }
+.score-breakdown summary:focus-visible { outline: 2px solid #c8b5ff; outline-offset: 3px; }
+.score-breakdown table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.score-breakdown caption { text-align: left; margin-bottom: 8px; }
+.score-breakdown th, .score-breakdown td { padding: 6px 4px; text-align: right; border-bottom: 1px solid #494052; }
+.score-breakdown th:first-child { text-align: left; }

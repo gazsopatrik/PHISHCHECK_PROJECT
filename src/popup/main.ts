@@ -1,6 +1,7 @@
 import "./styles.css";
 import { createFindingList } from "./finding-list";
 import { createEvidence } from "./evidence";
+import { createScoreBreakdown } from "./score-breakdown";
 import { analyzeMessage } from "../analysis/engine";
 import { commonBrands } from "../rules/brands";
 import type { AnalysisResult, SecurityFinding } from "../models/analysis";
@@ -120,7 +121,7 @@ function renderResult(result: AnalysisResult, analyzedTab: AnalyzedTab): void {
       for (const button of [highlightButton, clearButton, rerun]) button.disabled = false;
     }
   }
-  section.append(heading, score, confidence, summary, findings, highlightControls, controlStatus, rerun);
+  section.append(heading, score, confidence, summary, createScoreBreakdown(result.findings), findings, highlightControls, controlStatus, rerun);
   if (result.limitations.length > 0) {
     const limitations = document.createElement("p");
     limitations.className = "limitations";
