@@ -14,6 +14,17 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
     select.append(option);
   }
   const count = document.createElement("p");
+  const categoryLabel = document.createElement("label");
+  categoryLabel.htmlFor = "finding-category";
+  categoryLabel.textContent = "Finding category: ";
+  const categorySelect = document.createElement("select");
+  categorySelect.id = "finding-category";
+  for (const [value, text] of [["all", "All categories"], ["sender", "Sender"], ["links", "Links"], ["content", "Content"], ["attachments", "Attachments"], ["consistency", "Consistency"], ["missing-information", "Missing information"]]) {
+    const option = document.createElement("option");
+    option.value = value!;
+    option.textContent = text!;
+    categorySelect.append(option);
+  }
   count.className = "finding-meta";
   count.setAttribute("aria-live", "polite");
   const note = document.createElement("p");
@@ -22,17 +33,25 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
   const list = document.createElement("div");
   list.className = "findings";
   const update = () => {
-    const visible = findings.filter((finding) => select.value === "all" || finding.severity === select.value);
+    const visible = findings.filter((finding) =>
+      (select.value === "all" || finding.severity === select.value) &&
+      (categorySelect.value === "all" || finding.category === categorySelect.value)
+    );
     count.textContent = `Showing ${visible.length} of ${findings.length} findings`;
     list.replaceChildren(...visible.map(render));
     if (visible.length === 0) {
       const empty = document.createElement("p");
-      empty.textContent = findings.length === 0 ? "No findings were reported by the current checks. This is not a guarantee of safety." : "No findings match this severity. Choose All severities to see the full list.";
+      empty.textContent = findings.length === 0 ? "No findings were reported by the current checks. This is not a guarantee of safety." : "No findings match these filters. Choose All severities and All categories to see the full list.";
       list.append(empty);
     }
   };
   select.addEventListener("change", update);
-  section.append(label, select, count, note, list);
+  categorySelect.addEventListener("change", update);
+  const severityControl = document.createElement("div");
+  severityControl.append(label, select);
+  const categoryControl = document.createElement("div");
+  categoryControl.append(categoryLabel, categorySelect);
+  section.append(severityControl, categoryControl, count, note, list);
   update();
   return section;
 }

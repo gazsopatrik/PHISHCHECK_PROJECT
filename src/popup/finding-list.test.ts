@@ -40,10 +40,65 @@ describe("finding list severity filter", () => {
   it("distinguishes no matches from no reported findings", () => {
     const root = createFindingList([findings[0]!], render);
     choose(root, "low");
-    expect(root.textContent).toContain("No findings match this severity");
+    expect(root.textContent).toContain("No findings match these filters");
     expect(root.textContent).toContain("Showing 0 of 1 findings");
     const empty = createFindingList([], render);
     expect(empty.textContent).toContain("not a guarantee of safety");
     expect(empty.textContent).toContain("Showing 0 of 0 findings");
+  });
+});
+
+const categories = ["sender", "links", "content", "attachments", "consistency", "missing-information"] as const;
+const categorizedFindings: SecurityFinding[] = categories.flatMap((category, index) =>
+  ["high", "low"].map((severity) => ({
+    ...findings[0]!, id: `${index}-${severity}`, category,
+    severity: severity as SecurityFinding["severity"], title: `${category} ${severity}`,
+  }))
+);
+function chooseCategory(root: HTMLElement, value: string) {
+  const select = root.querySelector<HTMLSelectElement>("#finding-category")!;
+  select.value = value;
+  select.dispatchEvent(new Event("change"));
+}
+
+describe("finding category filter", () => {
+  it.each(categories)("combines %s with severity without mutating findings", (category) => {
+    const snapshot = structuredClone(categorizedFindings);
+    const root = createFindingList(categorizedFindings, render);
+    const select = root.querySelector<HTMLSelectElement>("#finding-category")!;
+    expect(select.value).toBe("all");
+    expect(root.querySelector<HTMLLabelElement>('label[for="finding-category"]')?.htmlFor).toBe(select.id);
+    chooseCategory(root, category);
+    expect(root.querySelectorAll("article")).toHaveLength(2);
+    choose(root, "high");
+    expect(root.querySelectorAll("article")).toHaveLength(1);
+    expect(root.querySelector("article")?.textContent).toBe(`${category} high`);
+    expect(root.querySelector('[aria-live="polite"]')?.textContent).toBe("Showing 1 of 12 findings");
+    chooseCategory(root, "all");
+    expect(root.querySelectorAll("article")).toHaveLength(6);
+    choose(root, "all");
+    expect(root.querySelectorAll("article")).toHaveLength(12);
+    expect(categorizedFindings).toEqual(snapshot);
+    expect(root.textContent).toContain("risk score and highlight controls use all findings");
+  });
+
+  it("explains recovery when the combined filters have no matches", () => {
+    const root = createFindingList(categorizedFindings, render);
+    choose(root, "critical");
+    chooseCategory(root, "attachments");
+    expect(root.querySelectorAll("article")).toHaveLength(0);
+    expect(root.textContent).toContain("Showing 0 of 12 findings");
+    expect(root.textContent).toContain("Choose All severities and All categories");
+    choose(root, "all");
+    expect(root.querySelectorAll("article")).toHaveLength(2);
+    chooseCategory(root, "all");
+    expect(root.querySelectorAll("article")).toHaveLength(12);
+  });
+
+  it("keeps the no-safety-guarantee message for an empty analysis", () => {
+    const root = createFindingList([], render);
+    chooseCategory(root, "missing-information");
+    expect(root.textContent).toContain("Showing 0 of 0 findings");
+    expect(root.textContent).toContain("not a guarantee of safety");
   });
 });

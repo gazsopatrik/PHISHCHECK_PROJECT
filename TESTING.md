@@ -16,3 +16,13 @@ See [OPERA_GX_TESTING.md](./OPERA_GX_TESTING.md) for the step-by-step manual che
 - Opening the popup should not force focus onto the status paragraph. Result headings and status paragraphs use `tabindex="-1"` and should not become extra stops during normal Tab navigation.
 
 DOM regression tests cover these transitions. Actual announcement order and Tab behavior still require Opera GX and screen-reader smoke testing.
+
+## Finding category and severity filters
+
+- In analysis results, select a category (Sender, Links, Content, Attachments, Consistency, or Missing information). Only findings in that category should remain.
+- Combine the category with a severity. Both conditions must match; the announced count still uses all findings as the total.
+- Reset one filter and confirm the other remains active. Choose **All severities** and **All categories** to restore the complete list.
+- An empty filtered list must show recovery guidance, not a safety verdict. Filtering must not change the overall risk score or the set used by highlight controls.
+- Check both labeled native selects with keyboard navigation and at narrow popup widths in Opera GX.
+
+DOM regression tests cover category selection, combined filters, reset behavior, counts, and empty states. Visual layout and native select behavior require manual browser smoke testing.
