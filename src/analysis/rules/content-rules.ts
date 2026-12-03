@@ -68,7 +68,7 @@ const contentPatterns: readonly ContentPattern[] = [
   },
   {
     id: "CONTENT_OBFUSCATED_WORDING",
-    pattern: /\b(?:s3x|vag1na|org4sm|cl1ck|fr[e3]{2})\b/i,
+    pattern: /\b(?:s3x|vag1na|org4sm|cl1ck|fr3[e3]|fre3)\b/i,
     severity: "medium",
     scoreContribution: 12,
     title: "The message disguises words with character substitutions",

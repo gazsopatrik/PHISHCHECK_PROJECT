@@ -50,6 +50,13 @@ service, and a related domain is not proof that a message is legitimate.
 
 Urgency is intentionally low severity by itself. Stronger content patterns receive higher contributions and remain bounded by the content category cap.
 
+`CONTENT_OBFUSCATED_WORDING` contributes 12 points at medium severity for the
+recognized character substitutions `s3x`, `vag1na`, `org4sm`, `cl1ck`, `fr33`,
+`fr3e`, and `fre3` (case-insensitive), in the body or subject. The ordinary word
+`free` is not a character substitution and does not trigger this rule or count
+as an extra tactic for the manipulative-spam correlation. Other content rules
+still apply independently; the absence of obfuscation does not establish safety.
+
 ### Attachments
 
 - executable and script extensions;
