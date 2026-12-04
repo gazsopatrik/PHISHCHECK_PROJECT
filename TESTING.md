@@ -24,6 +24,8 @@ DOM regression tests cover these transitions. Actual announcement order and Tab 
 - Reset one filter and confirm the other remains active. Choose **All severities** and **All categories** to restore the complete list.
 - An empty filtered list must show recovery guidance, not a safety verdict. Filtering must not change the overall risk score or the set used by highlight controls.
 - Check both labeled native selects with keyboard navigation and at narrow popup widths in Opera GX.
+- Expand a finding's evidence, filter it out using category or severity, then restore the full list. Its evidence should remain expanded; other collapsed evidence should stay collapsed. Repeat through a filter combination with no matches.
+- Run a fresh analysis. Evidence should start collapsed again; expansion state is kept only within the current result, not persisted in storage.
 
 DOM regression tests cover category selection, combined filters, reset behavior, counts, and empty states. Visual layout and native select behavior require manual browser smoke testing.
 

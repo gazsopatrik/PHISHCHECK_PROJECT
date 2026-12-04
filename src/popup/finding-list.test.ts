@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { SecurityFinding } from "../models/analysis";
 import { createFindingList } from "./finding-list";
+import { createEvidence } from "./evidence";
 
 const findings: SecurityFinding[] = ["critical", "high", "medium", "low", "info"].map((severity, index) => ({
   id: String(index), ruleId: "TEST", category: "links", severity: severity as SecurityFinding["severity"],
@@ -60,6 +61,52 @@ function chooseCategory(root: HTMLElement, value: string) {
   select.value = value;
   select.dispatchEvent(new Event("change"));
 }
+
+describe("evidence state while filtering", () => {
+  const withEvidence = (finding: SecurityFinding) => {
+    const article = render(finding);
+    article.append(createEvidence({ matchedText: finding.title })!);
+    return article;
+  };
+
+  it("preserves open and closed evidence through combined filters and an empty result", () => {
+    const root = createFindingList(categorizedFindings, withEvidence);
+    const original = Array.from(root.querySelectorAll("article"));
+    original[0]!.querySelector("details")!.open = true;
+    choose(root, "high");
+    expect(root.querySelector("details")!.open).toBe(true);
+    chooseCategory(root, "attachments");
+    choose(root, "critical");
+    expect(root.querySelectorAll("article")).toHaveLength(0);
+    choose(root, "all");
+    chooseCategory(root, "all");
+    const restored = Array.from(root.querySelectorAll("article"));
+    expect(restored).toHaveLength(original.length);
+    restored.forEach((article, index) => expect(article).toBe(original[index]));
+    expect(restored[0]!.querySelector("details")!.open).toBe(true);
+    expect(restored[1]!.querySelector("details")!.open).toBe(false);
+  });
+
+  it("keeps independent evidence states for findings with the same ID", () => {
+    const root = createFindingList([
+      { ...findings[0]!, severity: "high" },
+      { ...findings[0]!, severity: "low" },
+    ], withEvidence);
+    root.querySelector("details")!.open = true;
+    choose(root, "low");
+    expect(root.querySelector("details")!.open).toBe(false);
+    choose(root, "high");
+    expect(root.querySelector("details")!.open).toBe(true);
+  });
+
+  it("starts a new list with fresh evidence state", () => {
+    const first = createFindingList(findings, withEvidence);
+    first.querySelector("details")!.open = true;
+    const next = createFindingList(findings, withEvidence);
+    expect(next.querySelector("details")!.open).toBe(false);
+    expect(next.querySelector("details")).not.toBe(first.querySelector("details"));
+  });
+});
 
 describe("finding category filter", () => {
   it.each(categories)("combines %s with severity without mutating findings", (category) => {
