@@ -57,6 +57,13 @@ recognized character substitutions `s3x`, `vag1na`, `org4sm`, `cl1ck`, `fr33`,
 as an extra tactic for the manipulative-spam correlation. Other content rules
 still apply independently; the absence of obfuscation does not establish safety.
 
+Credential-request and financial-request rules match across line breaks between
+an action and the related keyword, in either order. The existing distance limits
+remain 80 and 100 characters respectively, counting line-break characters too.
+Matched evidence retains its original line breaks. Subject and body are checked
+separately, never concatenated. These bounded keyword heuristics do not understand
+negation or intent and are not proof of phishing.
+
 ### Attachments
 
 - executable and script extensions;

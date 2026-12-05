@@ -23,7 +23,7 @@ const contentPatterns: readonly ContentPattern[] = [
   },
   {
     id: "CONTENT_CREDENTIAL_REQUEST",
-    pattern: /\b(verify|confirm|reset|update|send|provide|enter|share|give).{0,80}\b(password|login|credential|authentication code|verification code|one[- ]?time code|passcode|sign[- ]?in)\b|\b(password|login|credential|authentication code|verification code|one[- ]?time code|passcode|sign[- ]?in).{0,80}\b(send|provide|enter|share|give|verify|confirm|reset|update)\b/i,
+    pattern: /\b(verify|confirm|reset|update|send|provide|enter|share|give).{0,80}\b(password|login|credential|authentication code|verification code|one[- ]?time code|passcode|sign[- ]?in)\b|\b(password|login|credential|authentication code|verification code|one[- ]?time code|passcode|sign[- ]?in).{0,80}\b(send|provide|enter|share|give|verify|confirm|reset|update)\b/is,
     severity: "high",
     scoreContribution: 15,
     title: "The message requests account credentials",
@@ -32,7 +32,7 @@ const contentPatterns: readonly ContentPattern[] = [
   },
   {
     id: "CONTENT_FINANCIAL_REQUEST",
-    pattern: /\b(send money|wire|transfer|pay(?!\s+(?:(?:close|careful)\s+)?attention\b)|purchase|buy).{0,100}\b(payment|invoice|bank account|billing|refund|money|gift card|account)\b|\b(payment|invoice|bank account|billing|refund|money).{0,100}\b(send money|wire|transfer|pay(?!\s+(?:(?:close|careful)\s+)?attention\b)|purchase|buy)\b/i,
+    pattern: /\b(send money|wire|transfer|pay(?!\s+(?:(?:close|careful)\s+)?attention\b)|purchase|buy).{0,100}\b(payment|invoice|bank account|billing|refund|money|gift card|account)\b|\b(payment|invoice|bank account|billing|refund|money).{0,100}\b(send money|wire|transfer|pay(?!\s+(?:(?:close|careful)\s+)?attention\b)|purchase|buy)\b/is,
     severity: "high",
     scoreContribution: 12,
     title: "The message contains a financial request",
