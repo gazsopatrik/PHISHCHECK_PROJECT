@@ -29,6 +29,24 @@ DOM regression tests cover these transitions. Actual announcement order and Tab 
 
 DOM regression tests cover category selection, combined filters, reset behavior, counts, and empty states. Visual layout and native select behavior require manual browser smoke testing.
 
+## Finding text search
+
+- Type into **Search findings**. Titles, explanations and recommendations are
+  searched as case-insensitive literal substrings; surrounding query whitespace
+  is ignored. Evidence is not searched. No network request or storage is used.
+- Combine a query with category and severity filters. All conditions must match;
+  clearing the search must keep the other two filters active.
+- Search for a phrase with no matches, then clear it. Counts and recovery guidance
+  should update, and previously expanded evidence should retain its state.
+- A fresh analysis starts with an empty query. The risk score and highlight
+  controls continue to use all findings, irrespective of the visible subset.
+- Check the labeled search field and its focus outline using Tab, typing and
+  native clearing in Opera GX, including narrow windows and zoomed layouts.
+
+DOM tests cover literal matching, multilingual text, combined filters, counts,
+evidence state, query reset and the empty-analysis safety caveat. Browser layout
+and native search-input behavior still require manual verification.
+
 ## Pending result actions
 
 - While **Highlight Suspicious Content**, **Remove Highlights**, or **Analyze Again** is pending, all three action buttons should be disabled. Filters and evidence remain readable.

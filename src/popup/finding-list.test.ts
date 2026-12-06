@@ -149,3 +149,61 @@ describe("finding category filter", () => {
     expect(root.textContent).toContain("not a guarantee of safety");
   });
 });
+
+function searchFor(root: HTMLElement, value: string) {
+  const input = root.querySelector<HTMLInputElement>('#finding-search')!;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
+describe('finding text search', () => {
+  it.each(['title', 'explanation', 'recommendation'] as const)('searches %s as a case-insensitive literal substring', (field) => {
+    const data = [{ ...findings[0]!, [field]: 'Verify Árvíz [a.*] <img src=x>' }, findings[1]!];
+    const snapshot = structuredClone(data);
+    const root = createFindingList(data, render);
+    searchFor(root, '  ÁRVÍZ [a.*]  ');
+    expect(root.querySelectorAll('article')).toHaveLength(1);
+    expect(root.textContent).toContain('Showing 1 of 2 findings');
+    expect(root.querySelector('img')).toBeNull();
+    expect(data).toEqual(snapshot);
+    searchFor(root, '   ');
+    expect(root.querySelectorAll('article')).toHaveLength(2);
+  });
+
+  it('combines search with both filters and preserves evidence state on clearing', () => {
+    const root = createFindingList(categorizedFindings, (finding) => {
+      const article = render(finding);
+      article.append(createEvidence({ text: finding.title })!);
+      return article;
+    });
+    const original = root.querySelector('article')!;
+    original.querySelector('details')!.open = true;
+    searchFor(root, 'high');
+    chooseCategory(root, 'sender');
+    choose(root, 'low');
+    expect(root.querySelectorAll('article')).toHaveLength(0);
+    expect(root.textContent).toContain('clear the search');
+    searchFor(root, '');
+    expect(root.querySelectorAll('article')).toHaveLength(1);
+    expect(root.querySelector('article')?.textContent).toContain('sender low');
+    choose(root, 'all');
+    expect(root.querySelector('article')).toBe(original);
+    expect(original.querySelector('details')!.open).toBe(true);
+    expect(root.textContent).toContain('risk score and highlight controls use all findings');
+  });
+
+  it('labels its scope, excludes evidence and starts each result with an empty query', () => {
+    const root = createFindingList([{ ...findings[0]!, evidence: { secret: 'evidence-only' } }], render);
+    const input = root.querySelector<HTMLInputElement>('#finding-search')!;
+    expect(root.querySelector('label[for="finding-search"]')).not.toBeNull();
+    expect(root.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent).toContain('Evidence is not searched');
+    expect(input.autocomplete).toBe('off');
+    searchFor(root, 'evidence-only');
+    expect(root.querySelectorAll('article')).toHaveLength(0);
+    const next = createFindingList(findings, render);
+    expect(next.querySelector<HTMLInputElement>('#finding-search')!.value).toBe('');
+    const empty = createFindingList([], render);
+    searchFor(empty, 'anything');
+    expect(empty.textContent).toContain('not a guarantee of safety');
+  });
+});

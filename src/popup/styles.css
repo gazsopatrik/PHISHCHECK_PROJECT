@@ -23,6 +23,8 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .finding h2 { font-size: 0.95rem; margin: 0 0 4px; }
 .finding p { font-size: 0.8rem; line-height: 1.4; margin: 6px 0; }
 .finding-meta { color: #b7a9d9; text-transform: capitalize; }
+#finding-search { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid #786a90; border-radius: 6px; background: #211d2c; color: #f6f2ff; }
+#finding-search:focus-visible { outline: 2px solid #c8b5ff; outline-offset: 2px; }
 .finding-evidence { margin-top: 10px; font-size: 0.8rem; }
 .finding-evidence summary { cursor: pointer; color: #c8b5ff; }
 .finding-evidence summary:focus-visible { outline: 2px solid #c8b5ff; outline-offset: 3px; }
