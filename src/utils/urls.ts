@@ -73,7 +73,9 @@ export function hasSuspiciousRedirectParameter(rawUrl: string, baseUrl = "https:
     return params.some((searchParams) => [...searchParams.entries()].some(([key, rawValue]) => {
       if (!REDIRECT_PARAMETERS.test(key)) return false;
       const value = rawValue.trim();
-      if (!/^(?:https?:)?\/\//i.test(value)) return false;
+      // HTTP(S) URL parsing also accepts backslashes as authority separators.
+      // Keep the original value for parsing and evidence; do not decode it again.
+      if (!/^(?:https?:)?[\\/]{2}/i.test(value)) return false;
       try {
         const destination = new URL(value, url);
         return /^https?:$/.test(destination.protocol) && destination.origin !== url.origin;

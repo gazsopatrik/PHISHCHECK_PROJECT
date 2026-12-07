@@ -97,3 +97,17 @@ The finding shows the parsed destination hostname without copying credentials
 into its evidence. An `@` in a path/query or a `mailto:` address does not trigger
 this rule. Embedded credentials are a caution indicator, not proof of phishing.
 All inspection is local; URLs are never requested.
+
+
+## Redirect destination separators
+
+The redirect-parameter check accepts forward slashes, backslashes and mixed
+pairs at the start of HTTP(S) or protocol-relative destinations. It uses the
+URL parser to compare the actual destination origin with the link origin.
+Query and fragment-query parameters are inspected after the single decoding
+performed by `URLSearchParams`; values are not repeatedly decoded. Same-origin
+and ordinary relative paths remain unflagged, and only the recognized redirect
+parameter names are inspected. The existing medium-severity, 8-point finding
+and original URL evidence are preserved. This heuristic does not establish that
+the site actually redirects, or that the destination is malicious. No URL is
+visited.
