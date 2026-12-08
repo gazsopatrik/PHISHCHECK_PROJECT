@@ -10,6 +10,7 @@ export type PhishCheckMessage =
 
 export interface PhishCheckResponse {
   ok: boolean;
+  highlighted?: boolean;
   supported?: boolean;
   email?: EmailMessage;
   result?: AnalysisResult;

@@ -227,6 +227,12 @@ async function highlightFindings(result: AnalysisResult, analyzedTab: AnalyzedTa
     if (!ping?.ok || !ping.supported) throw new Error("Gmail unavailable");
     const responses = await Promise.allSettled(targets.map((finding) => sendTabMessage<PhishCheckResponse>(analyzedTab.id, { type: "PHISHCHECK_HIGHLIGHT", finding })));
     if (responses.some((response) => response.status === "rejected" || !response.value?.ok)) throw new Error("Highlight failed");
+    const highlighted = responses.filter((response) => response.status === "fulfilled" && response.value?.highlighted === true).length;
+    if (highlighted === targets.length) {
+      status.textContent = `Findings highlighted in the email: ${highlighted} of ${targets.length}.`;
+    } else {
+      status.textContent = `Findings highlighted in the email: ${highlighted} of ${targets.length}. Some evidence could not be located or confirmed. Analyze the current email again.`;
+    }
   } catch {
     status.textContent = "Could not apply all highlights. Reopen the Gmail message and analyze it again.";
   }

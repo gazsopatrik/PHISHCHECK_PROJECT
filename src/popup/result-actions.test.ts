@@ -65,3 +65,14 @@ it("waits for other highlights after a transport failure before unlocking", asyn
   expect(document.querySelector('[role="status"]')?.textContent).toContain("Could not apply all highlights");
   expect(document.querySelector(".result")?.getAttribute("aria-busy")).toBe("false");
 });
+
+it("reports partial highlighting after every request settles", async () => {
+  const { pending } = await setup();
+  button("Highlight Suspicious Content").click();
+  await vi.waitFor(() => expect(pending).toHaveLength(2));
+  pending[0]!({ ok: true, highlighted: true });
+  pending[1]!({ ok: true, highlighted: false });
+  await vi.waitFor(() => expect(buttons().every((item) => !item.disabled)).toBe(true));
+  expect(document.querySelector('[role="status"]')?.textContent).toContain("Findings highlighted in the email: 1 of 2");
+  expect(document.querySelector('[role="status"]')?.textContent).toContain("Analyze the current email again");
+});

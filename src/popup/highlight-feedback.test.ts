@@ -42,6 +42,22 @@ async function setup(response: unknown = { ok: true }) {
   return { tab, send };
 }
 
+it("confirms highlights only when the content script confirms matching evidence", async () => {
+  await setup({ ok: true, highlighted: true });
+  click("Highlight Suspicious Content");
+  await vi.waitFor(() => expect(status()).toBe("Findings highlighted in the email: 1 of 1."));
+});
+
+it.each([{ ok: true, highlighted: false }, { ok: true }])(
+  "explains unlocated or unconfirmed evidence: %j", async (response) => {
+    await setup(response);
+    click("Highlight Suspicious Content");
+    await vi.waitFor(() => expect(status()).toContain("Findings highlighted in the email: 0 of 1"));
+    expect(status()).toContain("Some evidence could not be located or confirmed");
+    expect(document.body.textContent).toContain("Test result");
+  },
+);
+
 function click(label: string) {
   Array.from(document.querySelectorAll("button")).find((button) => button.textContent === label)!.click();
 }

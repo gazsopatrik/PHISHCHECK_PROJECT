@@ -28,8 +28,8 @@ if (typeof chrome !== "undefined" && typeof chrome.runtime !== "undefined") {
     }
 
     if (typeof message === "object" && message.type === "PHISHCHECK_HIGHLIGHT") {
-      provider.highlightFinding(message.finding);
-      sendResponse({ ok: true });
+      const highlighted = provider.highlightFinding(message.finding);
+      sendResponse({ ok: true, highlighted });
       return false;
     }
 

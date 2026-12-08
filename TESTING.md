@@ -54,3 +54,20 @@ and native search-input behavior still require manual verification.
 - For multiple highlight requests, a failed request must not unlock controls while another request is still pending.
 
 DOM tests use delayed browser callbacks to check overlap prevention and recovery. Confirm keyboard focus and disabled-button behavior manually in Opera GX.
+
+## Highlight outcome feedback
+
+- After **Highlight Suspicious Content**, the status reports how many findings
+  with a content target have confirmed highlights. This counts findings, not
+  unique elements or text occurrences, and includes already highlighted evidence.
+- If evidence is absent or the content script cannot confirm the outcome, show
+  the confirmed count and guidance to analyze again. Receiving a message alone
+  must not be reported as a successful highlight.
+- Repeat highlighting, remove highlights, then apply them again. Text must remain
+  intact and repeated requests must not create nested highlight spans.
+- Check the result status with a screen reader in Opera GX. Unlocated evidence
+  does not alter the risk score or imply that the email is safe.
+
+Offline tests cover missing targets and evidence, link fallback, repeat requests,
+content-script responses, partial results and older responses without confirmation.
+Actual Gmail rendering and screen-reader announcements require manual verification.

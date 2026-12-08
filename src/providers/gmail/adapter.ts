@@ -80,9 +80,9 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
     };
   }
 
-  public highlightFinding(finding: SecurityFindingTarget): void {
+  public highlightFinding(finding: SecurityFindingTarget): boolean {
     const targetId = finding.targetElementId;
-    if (!targetId) return;
+    if (!targetId) return false;
 
     const target = this.environment.document.querySelector<HTMLElement>(
       `[data-phishcheck-id="${this.escapeAttribute(targetId)}"]`,
@@ -91,16 +91,16 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
     const matchedText = typeof evidence.matchedText === "string" ? evidence.matchedText : null;
     this.ensureHighlightStyle();
     if (targetId === "gmail-message-body") {
-      if (target && matchedText) this.highlightText(target, matchedText);
-      return;
+      return !!(target && matchedText && this.highlightText(target, matchedText));
     }
     if (target) {
       this.applyHighlight(target);
-      return;
+      return true;
     }
 
     const rawHref = typeof evidence.rawHref === "string" ? evidence.rawHref : null;
     const hostname = typeof evidence.actualHostname === "string" ? evidence.actualHostname : null;
+    let highlighted = false;
     this.environment.document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((link) => {
       let matches = rawHref !== null && link.getAttribute("href")?.trim() === rawHref;
       if (!matches && hostname) {
@@ -112,8 +112,10 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
       }
       if (matches) {
         this.applyHighlight(link);
+        highlighted = true;
       }
     });
+    return highlighted;
   }
 
   public clearHighlights(): void {
@@ -259,6 +261,12 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
     // (for example İ), which makes offsets from a lowercased copy unreliable.
     const escapedNeedle = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const pattern = new RegExp(escapedNeedle, "giu");
+    // Repeated requests should also acknowledge evidence already highlighted.
+    const alreadyHighlighted = [container, ...Array.from(container.querySelectorAll<HTMLElement>(`[${HIGHLIGHT_ATTRIBUTE}]`))]
+      .some((element) => {
+        pattern.lastIndex = 0;
+        return element.hasAttribute(HIGHLIGHT_ATTRIBUTE) && pattern.test(element.textContent ?? "");
+      });
     const textNodes: Text[] = [];
     const elements = [container, ...Array.from(container.querySelectorAll<HTMLElement>("*"))];
 
@@ -293,7 +301,7 @@ export class GmailProviderAdapter implements EmailProviderAdapter {
       parent.replaceChild(fragment, node);
     }
 
-    return textNodes.length > 0;
+    return alreadyHighlighted || textNodes.length > 0;
   }
 
   private ensureHighlightStyle(): void {
