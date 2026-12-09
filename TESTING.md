@@ -71,3 +71,17 @@ DOM tests use delayed browser callbacks to check overlap prevention and recovery
 Offline tests cover missing targets and evidence, link fallback, repeat requests,
 content-script responses, partial results and older responses without confirmation.
 Actual Gmail rendering and screen-reader announcements require manual verification.
+
+## Finding sort order
+
+- Use **Sort findings** to select original analysis order, highest severity first,
+  or highest points first. Equal values retain their original order.
+- Points are the individual finding's displayed contribution, before category caps
+  and correlations; sorting does not recalculate the overall score.
+- Combine sorting with text search, category and severity filters. Restore original
+  order and confirm that all filters remain active and counts stay accurate.
+- Expand evidence before sorting. The same card and expanded state should survive
+  reordering. A fresh analysis starts in original order without persisted settings.
+- Check the labeled native select with keyboard navigation, zoom and narrow Opera
+  GX popup widths. DOM tests cover ordering, ties, zero points, combined filters,
+  evidence state and reset; they do not establish browser layout behavior.

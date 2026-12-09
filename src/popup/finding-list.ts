@@ -1,5 +1,7 @@
 import type { SecurityFinding } from "../models/analysis";
 
+const severityOrder = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
+
 export function createFindingList(findings: SecurityFinding[], render: (finding: SecurityFinding) => HTMLElement): HTMLElement {
   const section = document.createElement("div");
   const label = document.createElement("label");
@@ -41,7 +43,18 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
   searchHint.textContent = "Search titles, explanations and recommendations. Evidence is not searched.";
   const note = document.createElement("p");
   note.className = "finding-meta";
-  note.textContent = "Filtering changes this list only. The risk score and highlight controls use all findings.";
+  note.textContent = "Filtering and sorting change this list only. The risk score and highlight controls use all findings.";
+  const sortLabel = document.createElement("label");
+  sortLabel.htmlFor = "finding-sort";
+  sortLabel.textContent = "Sort findings: ";
+  const sort = document.createElement("select");
+  sort.id = "finding-sort";
+  for (const [value, text] of [["original", "Original order"], ["severity", "Highest severity first"], ["score", "Highest points first"]]) {
+    const option = document.createElement("option");
+    option.value = value!;
+    option.textContent = text!;
+    sort.append(option);
+  }
   const list = document.createElement("div");
   list.className = "findings";
   // Keep card state (such as expanded evidence) for this result only.
@@ -57,6 +70,12 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
       (categorySelect.value === "all" || finding.category === categorySelect.value) &&
       (!query || searchFields.some((text) => text.includes(query)))
     );
+    // Sort only the filtered copy. Equal values retain analysis order.
+    if (sort.value === "severity") {
+      visible.sort((a, b) => severityOrder[b.finding.severity] - severityOrder[a.finding.severity]);
+    } else if (sort.value === "score") {
+      visible.sort((a, b) => b.finding.scoreContribution - a.finding.scoreContribution);
+    }
     count.textContent = `Showing ${visible.length} of ${findings.length} findings`;
     list.replaceChildren(...visible.map(({ element }) => element));
     if (visible.length === 0) {
@@ -68,13 +87,16 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
   select.addEventListener("change", update);
   categorySelect.addEventListener("change", update);
   search.addEventListener("input", update);
+  sort.addEventListener("change", update);
   const severityControl = document.createElement("div");
   severityControl.append(label, select);
   const categoryControl = document.createElement("div");
   categoryControl.append(categoryLabel, categorySelect);
   const searchControl = document.createElement("div");
   searchControl.append(searchLabel, search);
-  section.append(severityControl, categoryControl, searchControl, searchHint, count, note, list);
+  const sortControl = document.createElement("div");
+  sortControl.append(sortLabel, sort);
+  section.append(severityControl, categoryControl, searchControl, searchHint, sortControl, count, note, list);
   update();
   return section;
 }
