@@ -2,6 +2,17 @@ import type { AnalysisContext, AnalysisRule, SecurityFinding } from "../../model
 import type { EmailMessage, ExtractedLink } from "../../models/email";
 import { hasEmbeddedUrlCredentials, isCommonShortener, isLoginLikeUrl, hasSuspiciousRedirectParameter, parseUrl, visibleTextSuggestsDifferentDomain } from "../../utils/urls";
 
+function unsafeScheme(rawHref: string): string | null {
+  try {
+    // Opaque URLs and local file paths can contain spaces. Inspect their scheme
+    // independently of the stricter web-destination parser; never activate them.
+    const protocol = new URL(rawHref).protocol.slice(0, -1);
+    return ["javascript", "data", "file"].includes(protocol) ? protocol : null;
+  } catch {
+    return null;
+  }
+}
+
 function finding(link: ExtractedLink, ruleId: string, severity: SecurityFinding["severity"], scoreContribution: number, title: string, explanation: string, recommendation: string, evidence: Record<string, unknown>): SecurityFinding {
   return { id: `${ruleId}:${link.id}`, ruleId, category: "links", severity, scoreContribution, confidence: 0.95, title, explanation, recommendation, evidence, targetElementId: link.id };
 }
@@ -15,7 +26,10 @@ export const linkRules: readonly AnalysisRule[] = [
   {
     id: "LINK_UNSAFE_SCHEME",
     category: "links",
-    analyze: (message) => message.links.filter((link) => ["javascript", "data", "file"].includes(link.protocol?.toLowerCase() ?? "")).map((link) => finding(link, "LINK_UNSAFE_SCHEME", "high", 20, "Link uses an unsafe URL scheme", "The link uses a URL scheme that can execute embedded content or access local resources instead of opening a normal website.", "Do not activate the link. Delete or report the message unless the sender and purpose are independently verified.", { protocol: link.protocol, rawHref: link.rawHref })),
+    analyze: (message) => message.links.flatMap((link) => {
+      const protocol = unsafeScheme(link.rawHref);
+      return protocol ? [finding(link, "LINK_UNSAFE_SCHEME", "high", 20, "Link uses an unsafe URL scheme", "The link uses a URL scheme that can execute embedded content or access local resources instead of opening a normal website.", "Do not activate the link. Delete or report the message unless the sender and purpose are independently verified.", { protocol, rawHref: link.rawHref })] : [];
+    }),
   },
   {
     id: "LINK_TEXT_DESTINATION_MISMATCH",

@@ -111,3 +111,17 @@ parameter names are inspected. The existing medium-severity, 8-point finding
 and original URL evidence are preserved. This heuristic does not establish that
 the site actually redirects, or that the destination is malicious. No URL is
 visited.
+
+## Unsafe URL schemes with whitespace
+
+`LINK_UNSAFE_SCHEME` inspects the raw href with the local URL parser, separately
+from stricter web-destination normalization. Parseable `javascript:`, `data:`
+and `file:` URLs still produce the existing high-severity, 20-point finding when
+their content/path contains spaces. Scheme case, surrounding ASCII whitespace,
+and parser-ignored tabs/line breaks are handled by URL parsing. Evidence retains
+the original href and the parsed scheme; no content is executed or requested.
+
+Relative paths, encoded scheme text and scheme names inside an ordinary web URL
+are not treated as active unsafe schemes. This is a visible-link indicator, not
+proof that Gmail or the browser would permit the link to execute. The extension
+cannot inspect links removed by the mail provider.
