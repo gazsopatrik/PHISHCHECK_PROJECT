@@ -11,7 +11,8 @@ vi.mock("../analysis/engine", () => ({ analyzeMessage: () => ({
 vi.mock("../rules/brands", () => ({ commonBrands: [] }));
 afterEach(() => { vi.unstubAllGlobals(); document.body.replaceChildren(); vi.resetModules(); });
 
-const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".result button"));
+const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".result button"))
+  .filter((item) => ["Highlight Suspicious Content", "Remove Highlights", "Analyze Again"].includes(item.textContent ?? ""));
 const button = (label: string) => buttons().find((item) => item.textContent === label)!;
 async function setup() {
   const runtime: { lastError?: { message: string } } = {};
@@ -75,4 +76,24 @@ it("reports partial highlighting after every request settles", async () => {
   await vi.waitFor(() => expect(buttons().every((item) => !item.disabled)).toBe(true));
   expect(document.querySelector('[role="status"]')?.textContent).toContain("Findings highlighted in the email: 1 of 2");
   expect(document.querySelector('[role="status"]')?.textContent).toContain("Analyze the current email again");
+});
+
+
+it("clears local filters during highlighting without starting another tab operation", async () => {
+  const { send, pending } = await setup();
+  const search = document.querySelector<HTMLInputElement>("#finding-search")!;
+  search.value = "absent";
+  search.dispatchEvent(new Event("input"));
+  button("Highlight Suspicious Content").click();
+  await vi.waitFor(() => expect(pending).toHaveLength(2));
+  const count = send.mock.calls.length;
+  const clear = Array.from(document.querySelectorAll<HTMLButtonElement>("button"))
+    .find((item) => item.textContent === "Clear filters and search")!;
+  clear.click();
+  expect(search.value).toBe("");
+  expect(send).toHaveBeenCalledTimes(count);
+  expect(buttons().every((item) => item.disabled)).toBe(true);
+  for (const callback of pending) callback({ ok: true, highlighted: true });
+  await vi.waitFor(() => expect(buttons().every((item) => !item.disabled)).toBe(true));
+  expect(clear.disabled).toBe(true);
 });

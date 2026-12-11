@@ -57,6 +57,9 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
   }
   const list = document.createElement("div");
   list.className = "findings";
+  const clearFilters = document.createElement("button");
+  clearFilters.type = "button";
+  clearFilters.textContent = "Clear filters and search";
   // Keep card state (such as expanded evidence) for this result only.
   // Use one entry per finding rather than assuming IDs are unique.
   const entries = findings.map((finding) => ({
@@ -64,6 +67,7 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
     searchFields: [finding.title, finding.explanation, finding.recommendation].map((text) => text.toLowerCase()),
   }));
   const update = () => {
+    clearFilters.disabled = select.value === "all" && categorySelect.value === "all" && search.value === "";
     const query = search.value.trim().toLowerCase();
     const visible = entries.filter(({ finding, searchFields }) =>
       (select.value === "all" || finding.severity === select.value) &&
@@ -88,6 +92,14 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
   categorySelect.addEventListener("change", update);
   search.addEventListener("input", update);
   sort.addEventListener("change", update);
+  clearFilters.addEventListener("click", () => {
+    select.value = "all";
+    categorySelect.value = "all";
+    search.value = "";
+    update();
+    // The reset button is now disabled; keep keyboard focus on a useful control.
+    search.focus();
+  });
   const severityControl = document.createElement("div");
   severityControl.append(label, select);
   const categoryControl = document.createElement("div");
@@ -96,7 +108,7 @@ export function createFindingList(findings: SecurityFinding[], render: (finding:
   searchControl.append(searchLabel, search);
   const sortControl = document.createElement("div");
   sortControl.append(sortLabel, sort);
-  section.append(severityControl, categoryControl, searchControl, searchHint, sortControl, count, note, list);
+  section.append(severityControl, categoryControl, searchControl, searchHint, clearFilters, sortControl, count, note, list);
   update();
   return section;
 }

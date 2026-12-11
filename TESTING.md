@@ -85,3 +85,16 @@ Actual Gmail rendering and screen-reader announcements require manual verificati
 - Check the labeled native select with keyboard navigation, zoom and narrow Opera
   GX popup widths. DOM tests cover ordering, ties, zero points, combined filters,
   evidence state and reset; they do not establish browser layout behavior.
+
+## Clear finding filters
+
+- Combine severity, category and text filters until the list is empty, then use
+  **Clear filters and search**. All findings should reappear in the selected sort
+  order, with previously expanded evidence still open.
+- The button is disabled when both filters are set to All and search is empty.
+  Changing only the sort order does not enable it. Whitespace-only search can be
+  cleared too. Clearing filters does not change scoring or highlight scope.
+- Activate the button with the keyboard and confirm focus moves to the search
+  field. Check its layout at narrow popup widths and browser zoom in Opera GX.
+  Automated DOM tests cover state, focus, evidence preservation and empty results;
+  these tests do not replace manual browser rendering checks.

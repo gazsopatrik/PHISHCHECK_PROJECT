@@ -74,3 +74,58 @@ it("starts each analysis in original order and retains the empty-analysis safety
   choose(empty, "finding-sort", "severity");
   expect(empty.textContent).toContain("not a guarantee of safety");
 });
+
+it("clears combined filters and search while preserving sorting, evidence and data", () => {
+  const snapshot = structuredClone(findings);
+  const root = createFindingList(findings, render);
+  document.body.append(root);
+  try {
+    const card = root.querySelector("article")!;
+    card.querySelector("details")!.open = true;
+    choose(root, "finding-sort", "score");
+    choose(root, "finding-severity", "high");
+    choose(root, "finding-category", "links");
+    choose(root, "finding-search", "absent");
+    expect(titles(root)).toEqual([]);
+    const button = root.querySelector("button")!;
+    expect(button.textContent).toBe("Clear filters and search");
+    expect(button.disabled).toBe(false);
+    button.focus();
+    button.click();
+    expect(titles(root)).toEqual(["Attachment", "Urgent link", "Second link", "First link", "Info link"]);
+    expect(root.querySelector<HTMLSelectElement>("#finding-severity")!.value).toBe("all");
+    expect(root.querySelector<HTMLSelectElement>("#finding-category")!.value).toBe("all");
+    expect(root.querySelector<HTMLInputElement>("#finding-search")!.value).toBe("");
+    expect(root.querySelector<HTMLSelectElement>("#finding-sort")!.value).toBe("score");
+    expect(root.querySelectorAll("article")[3]).toBe(card);
+    expect(card.querySelector("details")!.open).toBe(true);
+    expect(document.activeElement).toBe(root.querySelector("#finding-search"));
+    expect(root.textContent).toContain("Showing 5 of 5 findings");
+    expect(button.disabled).toBe(true);
+    expect(findings).toEqual(snapshot);
+  } finally { root.remove(); }
+});
+
+it("enables clearing for each filter independently, including whitespace-only search", () => {
+  const root = createFindingList(findings, render);
+  const button = root.querySelector("button")!;
+  expect(button.type).toBe("button");
+  expect(button.disabled).toBe(true);
+  choose(root, "finding-sort", "severity");
+  expect(button.disabled).toBe(true);
+  for (const [id, value] of [["finding-severity", "low"], ["finding-category", "links"], ["finding-search", "   "]]) {
+    choose(root, id!, value!);
+    expect(button.disabled).toBe(false);
+    button.click();
+    expect(button.disabled).toBe(true);
+    expect(root.querySelectorAll("article")).toHaveLength(findings.length);
+  }
+});
+
+it("retains the safety caveat when clearing search on an empty analysis", () => {
+  const root = createFindingList([], render);
+  choose(root, "finding-search", "test");
+  root.querySelector("button")!.click();
+  expect(root.textContent).toContain("Showing 0 of 0 findings");
+  expect(root.textContent).toContain("not a guarantee of safety");
+});
