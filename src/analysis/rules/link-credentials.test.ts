@@ -51,3 +51,14 @@ describe("embedded web URL credentials", () => {
     expect(findings.map((finding) => finding.ruleId)).toContain("LINK_EMBEDDED_CREDENTIALS");
   });
 });
+
+it("retains IP, HTTP login and credential indicators for a space-padded destination", () => {
+  const email = message("  http://user:secret@192.0.2.1/login  ");
+  const original = structuredClone(email);
+  const findings = runLinkRules(email, { brands: [] });
+  expect(findings.map((finding) => finding.ruleId)).toEqual(expect.arrayContaining([
+    "LINK_EMBEDDED_CREDENTIALS", "LINK_USES_IP_ADDRESS", "LINK_USES_HTTP_LOGIN",
+  ]));
+  expect(credentialFindings(email)[0]?.evidence).toEqual({ actualHostname: "192.0.2.1" });
+  expect(email).toEqual(original);
+});

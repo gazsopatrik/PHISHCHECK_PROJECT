@@ -125,3 +125,13 @@ Relative paths, encoded scheme text and scheme names inside an ordinary web URL
 are not treated as active unsafe schemes. This is a visible-link indicator, not
 proof that Gmail or the browser would permit the link to execute. The extension
 cannot inspect links removed by the mail provider.
+
+## Surrounding spaces in link destinations
+
+Web-destination parsing ignores leading and trailing ASCII spaces, in addition
+to the existing handling of literal tabs and line breaks. Padded HTTP(S) and
+protocol-relative links therefore retain their IP-address, HTTP-login and
+embedded-credential checks. The original href remains unchanged as extracted
+metadata. Percent-encoded path spaces remain encoded; internal literal spaces
+and Unicode whitespace still fail the strict destination parser. This does not
+visit any URL or establish that a destination is safe.

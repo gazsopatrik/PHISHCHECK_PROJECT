@@ -102,3 +102,28 @@ describe("browser-compatible ASCII URL whitespace", () => {
     }
   });
 });
+
+describe("surrounding ASCII spaces in link destinations", () => {
+  it.each([" ", "   ", " \t\r\n "])("parses padded URLs without changing raw evidence: %j", (padding) => {
+    const raw = `${padding}http://user:secret@192.0.2.1/login${padding}`;
+    const parsed = parseUrl(raw);
+    expect(parsed.raw).toBe(raw);
+    expect(parsed.normalized).toBe(new URL(raw).href);
+    expect(parsed).toMatchObject({ hostname: "192.0.2.1", protocol: "http", isIp: true });
+    expect(hasEmbeddedUrlCredentials(raw)).toBe(true);
+    expect(isLoginLikeUrl(parsed)).toBe(true);
+  });
+
+  it("preserves protocol-relative destinations and encoded path spaces", () => {
+    expect(parseUrl(" //example.test/a%20b ")).toMatchObject({
+      normalized: "https://example.test/a%20b", hostname: "example.test", path: "/a%20b",
+    });
+  });
+
+  it("does not remove internal spaces or Unicode whitespace", () => {
+    for (const raw of [" https://exam ple.test/ ", " https://example.test/a b ",
+      " not a URL ", "\u00a0https://example.test/", "https://example.test/\u00a0"]) {
+      expect(parseUrl(raw).normalized).toBeNull();
+    }
+  });
+});

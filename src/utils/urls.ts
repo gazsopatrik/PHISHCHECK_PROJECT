@@ -15,8 +15,9 @@ export interface ParsedUrl {
 }
 
 export function parseUrl(rawUrl: string, baseUrl = "https://mail.google.com"): ParsedUrl {
-  // Match URL parsing in the browser: ASCII tabs and line breaks are ignored.
-  const input = rawUrl.replace(/[\t\n\r]/g, "");
+  // Ignore ASCII tabs/line breaks and surrounding spaces as URL parsing does.
+  // Do not trim Unicode whitespace or remove spaces inside a destination.
+  const input = rawUrl.replace(/[\t\n\r]/g, "").replace(/^ +| +$/g, "");
   if (/\s/.test(input)) {
     return { raw: rawUrl, normalized: null, hostname: null, protocol: null, path: null, fragment: null, isIp: false, isPunycode: false };
   }
